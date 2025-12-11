@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Martingale Risk Analyzer: Strategy & Simulator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <style>
+        /* --- Dark Mode Variables (Inspired by VS Code) --- */
+        :root {
+            --bg-primary: #1e1e1e;       /* Main background (Editor/Terminal) */
+            --bg-secondary: #252526;     /* Card/Input background */
+            --text-color: #d4d4d4;       /* Light text */
+            --accent-blue: #569cd6;      /* Main accent/headings (similar to VS Code blue) */
+            --accent-green: #6a9955;     /* Success/positive color */
+            --accent-red: #f44747;       /* Error/danger color */
+            --border-color: #383838;     /* Subtle border/separator */
+        }
+
+        /* --- Global Styles --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-primary); 
+            color: var(--text-color);
+        }
+        .container-app {
+            max-width: 1000px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+            background: var(--bg-secondary);
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5); 
+        }
+        h2 {
+            color: var(--accent-blue);
+            border-bottom: 3px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+            font-weight: 600;
+        }
+        h3 {
+            color: var(--text-color);
+            margin-top: 25px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 5px;
+        }
+        
+        /* --- Form & Tooltip Styles (Retained for dark theme) --- */
+        .form-label { font-weight: 600; color: var(--text-color); }
+        .form-control { background-color: #3c3c3c; color: var(--text-color); border: 1px solid var(--border-color); }
+        .form-control:focus { background-color: #3c3c3c; color: var(--text-color); border-color: var(--accent-blue); box-shadow: 0 0 0 0.25rem rgba(86, 157, 214, 0.25); }
+        .form-text { color: #808080; }
+        .btn-success { background-color: var(--accent-green); border-color: var(--accent-green); }
+        .btn-success:hover { background-color: #5b7e45; border-color: #5b7e45; }
+        
+        .info-icon { color: var(--accent-blue); font-size: 1rem; }
+        .tooltip-custom { position: relative; display: inline-block; margin-left: 8px; cursor: help; }
+        .tooltip-custom .tooltiptext-custom {
+            visibility: hidden; width: 280px; background-color: #000000; color: #fff;
+            text-align: left; border-radius: 6px; padding: 8px 12px; position: absolute;
+            z-index: 100; bottom: 125%; left: 50%; transform: translateX(-50%); 
+            opacity: 0; transition: opacity 0.3s, visibility 0.3s; font-size: 0.85rem;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
+        }
+        .tooltip-custom:hover .tooltiptext-custom { visibility: visible; opacity: 1; }
+
+        /* --- Results and Summary --- */
+        .table { color: var(--text-color); background-color: var(--bg-secondary); border: 1px solid var(--border-color); }
+        .table thead th { background-color: var(--accent-blue); color: white; border-color: var(--border-color); }
+        .table tbody td { border-color: var(--border-color); }
+        .table-danger { --bs-table-bg-rgb: 244, 71, 71; background-color: rgba(244, 71, 71, 0.2) !important; color: var(--text-color); }
+        .summary-box {
+            background-color: #343436; border: 1px solid var(--border-color);
+            border-left: 5px solid var(--accent-blue);
+        }
+        .summary-box h4 { color: var(--accent-blue); }
+        .text-success-custom { color: var(--accent-green) !important; }
+        .text-danger-custom { color: var(--accent-red) !important; }
+        
+        /* Specific content styles */
+        .content-box {
+            padding: 15px;
+            background-color: #2a2a2a;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .content-box ul {
+            list-style-type: none;
+            padding-left: 0;
+        }
+        .content-box ul li:before {
+            content: "•";
+            color: var(--accent-blue);
+            font-weight: bold;
+            display: inline-block;
+            width: 1em;
+            margin-left: -1em;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container container-app">
+    <h2 class="text-center"><i class="fas fa-bullseye"></i> Martingale Strategy: Risk Analyzer & Guide</h2>
+
+    <div class="content-box">
+        <h3>1. What is the Martingale Strategy?</h3>
+        <p>
+            The Martingale is a class of betting strategies that originated in 18th-century France. It is perhaps the simplest and most well-known system in the world of probability and gambling.
+        </p>
+        
+        <h3>2. The Core Mechanic</h3>
+        <p>
+            The system operates on a simple premise for games with roughly 50/50 odds (like a coin flip or high/low bets):
+        </p>
+        <ul>
+            <li>**If you Win:** You return to your original, smallest base bet (reset).</li>
+            <li>**If you Lose:** You **double (or triple)** your stake for the next bet.</li>
+        </ul>
+        <p>The goal is that the first successful bet will recover all previous losses in the sequence *plus* generate a profit equal to the original base bet.</p>
+        
+        <h3>3. Where is it Used?</h3>
+        <ul>
+            <li>**Casinos:** Most commonly associated with Roulette (betting on Red/Black or Odd/Even).</li>
+            <li>**Trading:** Applied in Forex (currency trading) or stock markets, where traders increase their position size after a loss to recover the drawdown on the next successful trade.</li>
+            <li>**Binary Options/Tips:** Used in quick-result prediction systems, similar to the context of this analyzer.</li>
+        </ul>
+
+        <h3>4. The Fatal Flaw (Why Analysis is Critical)</h3>
+        <p>
+            In theory, the Martingale system guarantees a profit, provided two conditions are met:
+        </p>
+        <ul>
+            <li>**Infinite Capital:** You must have enough money to sustain an arbitrarily long losing streak.</li>
+            <li>**No Bet Limits:** The platform must allow you to place ever-increasing stakes indefinitely.</li>
+        </ul>
+        <p class="text-danger-custom">
+            Since **neither** of these conditions is met in the real world, the Martingale strategy is considered highly risky. The bet amount grows exponentially, meaning a short losing streak can deplete your entire capital very quickly.
+        </p>
+        <p><strong>This Analyzer</strong> helps you quantify this risk by simulating exactly how many losses your capital and chosen limits can sustain.</p>
+    </div>
+    <h2 class="text-center"><i class="fas fa-calculator"></i> Martingale Simulator: Test Your Risk</h2>
+
+    <form id="martingaleForm">
+        <div class="row">
+            <div class="col-md-6">
+                <h3 class="mb-3">Capital and Bet Setup</h3>
+                
+                <div class="form-group">
+                    <label for="initialCapital" class="form-label">Initial Capital (Points/Currency):</label>
+                    <input type="number" class="form-control" id="initialCapital" value="500" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="initialBet" class="form-label">Initial Bet Amount (Stake for Bet #1):</label>
+                    <input type="number" class="form-control" id="initialBet" value="10" min="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="multiplier" class="form-label">Multiplier Factor (e.g., 3 for 3x):</label>
+                    <input type="number" class="form-control" id="multiplier" value="3" min="1" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="rewardFactor" class="form-label">Net Reward Factor (e.g., 0.9):</label>
+                    <input type="number" class="form-control" id="rewardFactor" value="0.9" step="0.01" required>
+                    <div class="form-text">Net Profit is calculated as: Stake &times; Factor. (For 1.9x Total Return, use 0.9)</div>
+                </div>
+
+            </div>
+            <div class="col-md-6">
+                <h3 class="mb-3">Risk Management (Optional)</h3>
+                
+                <div class="form-group">
+                    <label class="form-label">Max Loss Streak Cap:
+                        <span class="tooltip-custom">
+                            <i class="fas fa-info-circle info-icon"></i>
+                            <span class="tooltiptext-custom">
+                                <strong>Personal Safety Limit:</strong> The maximum number of consecutive losses you will tolerate before voluntarily stopping and resetting the sequence, regardless of remaining capital. (Enter 0 for no cap).
+                            </span>
+                        </span>
+                    </label>
+                    <input type="number" class="form-control" id="maxLossCap" value="0" min="0">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Maximum Single Bet Limit:
+                        <span class="tooltip-custom">
+                            <i class="fas fa-info-circle info-icon"></i>
+                            <span class="tooltiptext-custom">
+                                <strong>System Rule:</strong> The absolute maximum amount that can be placed on any single bet (e.g., a casino table limit). The sequence stops if the required stake exceeds this value. (Enter 0 for no limit).
+                            </span>
+                        </span>
+                    </label>
+                    <input type="number" class="form-control" id="maxBetLimit" value="0" min="0">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="btn btn-success btn-lg w-100 mt-4">
+            <i class="fas fa-calculator"></i> Run Generalized Simulation
+        </button>
+    </form>
+
+    <div id="output">
+        <h3 class="mt-5">Simulation Results</h3>
+        <p class="text-muted">Enter your strategy parameters and click 'Run Generalized Simulation' to see the analysis.</p>
+    </div>
+
+</div>
+
+<script>
+    document.getElementById('martingaleForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        runSimulation();
+    });
+
+    function runSimulation() {
+        // Get user input values and convert to numbers
+        let initialCapital = parseFloat(document.getElementById('initialCapital').value);
+        let initialBet = parseFloat(document.getElementById('initialBet').value);
+        let multiplier = parseInt(document.getElementById('multiplier').value);
+        const NET_REWARD_FACTOR = parseFloat(document.getElementById('rewardFactor').value);
+        const maxLossCap = parseInt(document.getElementById('maxLossCap').value) || Infinity;
+        const maxBetLimit = parseFloat(document.getElementById('maxBetLimit').value) || Infinity;
+
+        // Validation
+        if (initialCapital <= 0 || initialBet <= 0 || multiplier < 1 || NET_REWARD_FACTOR <= 0) {
+            document.getElementById('output').innerHTML = '<h4 class="text-danger-custom mt-4">Error: Please ensure Initial Capital, Initial Bet, Multiplier, and Reward Factor are positive.</h4>';
+            return;
+        }
+
+        // Reset variables for simulation
+        let currentCapital = initialCapital;
+        let currentStake = initialBet;
+        let totalLost = 0.0;
+        let iteration = 1;
+        let lastSuccessfulStake = 0.0;
+        let tableRows = '';
+        let canBet = true;
+
+        // --- Simulation Loop ---
+        while (canBet) {
+            
+            // Check 1: Capital Check
+            const capitalCheck = currentCapital >= currentStake;
+
+            // Check 2: Max Bet Limit Check
+            const betLimitCheck = currentStake <= maxBetLimit;
+
+            // Check 3: Max Loss Cap Check (iteration is the next bet number)
+            const lossCapCheck = iteration <= maxLossCap || maxLossCap === Infinity;
+
+
+            if (capitalCheck && betLimitCheck && lossCapCheck) {
+                // Bet is possible
+                
+                // Create table row data
+                let capitalAfterLoss = currentCapital - currentStake;
+                let totalLostAfterLoss = totalLost + currentStake;
+                
+                tableRows += `
+                    <tr>
+                        <td>${iteration}</td>
+                        <td>${currentStake.toFixed(2)}</td>
+                        <td class="text-success-custom">YES</td>
+                        <td>${capitalAfterLoss.toFixed(2)}</td>
+                        <td>${totalLostAfterLoss.toFixed(2)}</td>
+                    </tr>
+                `;
+
+                // Update variables for next iteration
+                currentCapital = capitalAfterLoss;
+                totalLost = totalLostAfterLoss;
+                lastSuccessfulStake = currentStake;
+                
+                currentStake *= multiplier;
+                iteration++;
+
+            } else {
+                // Bet is NOT possible (determine the reason for the stop)
+                let reason = '';
+                if (!capitalCheck) {
+                    reason = 'Capital Exhausted';
+                } else if (!betLimitCheck) {
+                    reason = 'Max Bet Limit Reached';
+                } else if (!lossCapCheck) {
+                    reason = 'Max Loss Cap Reached';
+                }
+
+                // Output the failed iteration row
+                tableRows += `
+                    <tr class="table-danger">
+                        <td>${iteration}</td>
+                        <td>${currentStake.toFixed(2)}</td>
+                        <td>STOP</td>
+                        <td>${reason}</td>
+                        <td>${totalLost.toFixed(2)}</td>
+                    </tr>
+                `;
+                canBet = false;
+            }
+        }
+        
+        // --- Summary Calculations ---
+        const maxIterations = iteration - 2;
+        let profitIfFinalWin = 0.0;
+        let totalLossBeforeFinalBet = totalLost - lastSuccessfulStake;
+        let nextBetNumber = maxIterations + 1;
+
+        if (lastSuccessfulStake > 0.0) {
+            // Net Profit = (Last Stake * NET_REWARD_FACTOR) - Total Loss Before Final Bet
+            let finalBetNetReward = lastSuccessfulStake * NET_REWARD_FACTOR;
+            profitIfFinalWin = finalBetNetReward - totalLossBeforeFinalBet;
+        } else {
+             // This happens if the initial bet itself couldn't be placed
+             nextBetNumber = 1;
+        }
+
+        // --- Generate HTML Output ---
+        const tableHTML = `
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Itr #</th>
+                            <th>Required Stake</th>
+                            <th>Status</th>
+                            <th>Capital After Loss / Stop Reason</th>
+                            <th>Total Lost</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${tableRows}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        // Determine if profit text should be green or red
+        const profitClass = profitIfFinalWin > 0 ? 'text-success-custom' : 'text-danger-custom';
+
+        const summaryHTML = `
+            <div class="summary-box">
+                <h4 class="mb-3"><i class="fas fa-lightbulb"></i> Analysis Summary</h4>
+                <p>You can sustain a maximum of <strong>${Math.max(0, maxIterations)}</strong> consecutive losses (Bet #${Math.max(0, maxIterations)} is the last successful stake).</p>
+                <p><strong>IF YOU WIN THE ${nextBetNumber}TH BET THEN:</strong></p>
+                <ul>
+                    <li>Total amount lost before the final successful stake was: <strong>${totalLossBeforeFinalBet.toFixed(2)}</strong></li>
+                    <li>The final successful bet stake was: <strong>${lastSuccessfulStake.toFixed(2)}</strong></li>
+                    <li>If you win the last bet (${lastSuccessfulStake.toFixed(2)}), your overall net profit will be: <strong class="${profitClass}">${profitIfFinalWin.toFixed(2)}</strong></li>
+                </ul>
+                <p class="text-danger-custom fw-bold mt-3">⚠️ Sequence Stop: The sequence was forced to stop on Iteration #${nextBetNumber} because the required stake (${currentStake.toFixed(2)}) exceeded system or capital limits.</p>
+            </div>
+        `;
+
+        document.getElementById('output').innerHTML = "<h3>Simulation Results</h3>" + tableHTML + summaryHTML;
+    }
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
